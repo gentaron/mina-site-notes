@@ -67,6 +67,33 @@ def summarize(name, runs, now):
     )
 
 
+def separate(name, rows, now):
+    # Only exclude a run if every outstanding job explicitly requests another pool.
+    standard = []
+    external = 0
+    for x in rows:
+        if x["status"] not in PENDING:
+            continue
+        jobs = get(
+            f"repos/{OWNER}/{name}/actions/runs/{int(x['id'])}/jobs?per_page=100"
+        )
+        active = [j for j in jobs["jobs"] if j["status"] != "completed"]
+        if (
+            active
+            and len(jobs["jobs"]) == jobs["total_count"]
+            and all(
+                any(
+                    l == "self-hosted" or l.startswith("instabox-") for l in j["labels"]
+                )
+                for j in active
+            )
+        ):
+            external += 1
+        else:
+            standard.append(x)
+    return external, summarize(name, standard, now)["oldest"]
+
+
 def observe(name):
     try:
         rows = get(f"repos/{OWNER}/{name}/actions/runs?per_page=30")["workflow_runs"]
@@ -74,6 +101,7 @@ def observe(name):
         waiting = [x["id"] for x in rows if x["status"] in PENDING]
         failed = [x["id"] for x in rows if x["conclusion"] == "failure"]
         r["targets"] = (waiting + failed)[:1]
+        r["external"], r["standard_age"] = separate(name, rows, time.time())
         return r
     except Exception as e:
         return dict(repo=name, error=type(e).__name__)
@@ -87,8 +115,9 @@ def scan():
 
 def policy(rows):
     known = [r for r in rows if "error" not in r]
-    queued = sum(r["queued"] for r in known)
-    oldest = max((r["oldest"] for r in known), default=0)
+    external = sum(r.get("external", 0) for r in known)
+    queued = sum(r["queued"] for r in known) - external
+    oldest = max((r.get("standard_age", r["oldest"]) for r in known), default=0)
     if not known or len(known) != len(rows):
         mode = "partial"
     elif queued >= 3 or oldest >= 120:
@@ -97,6 +126,7 @@ def policy(rows):
         mode = "normal"
     return dict(
         mode=mode,
+        external_waits=external,
         workers=2 if mode == "normal" else 1,
         queued=queued,
         oldest=oldest,

@@ -22,3 +22,5 @@ Run `python3 -m unittest -v` offline.
 ## Live diagnostics
 
 The monitor distributes two concurrent read-only diagnostic workers across up to ten public projects per run. Waiting runs come first. Each project gets at most one inspection of job metadata, with a fallback to recent failures. No build is rerun. Reports are samples, not account-wide quota measurements. Other providers are planning-only and require trusted capacity snapshots.
+
+A wait counts against the standard pool unless every unfinished job on a complete job list explicitly requests self-hosted or InstaBox. External waits are reported separately.

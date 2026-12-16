@@ -98,3 +98,37 @@ class Tests(unittest.TestCase):
             )["workers"],
             1,
         )
+
+
+class QueueScope(unittest.TestCase):
+    def test_external_queue_does_not_starve_cloud(self):
+        from unittest.mock import patch
+        from fleet import separate
+
+        rows = [
+            dict(
+                status="queued",
+                id=1,
+                created_at="1970-01-01T00:00:00Z",
+                conclusion=None,
+            )
+        ]
+        for labels, workers in [
+            (["self-hosted"], 2),
+            (["ubuntu-latest"], 1),
+            ([], 1),
+            (["instabox-medium"], 2),
+        ]:
+            with patch(
+                "fleet.get",
+                return_value=dict(
+                    total_count=1, jobs=[dict(status="queued", labels=labels)]
+                ),
+            ):
+                ext, age = separate("a", rows, 400)
+                self.assertEqual(
+                    policy(
+                        [dict(queued=1, oldest=400, external=ext, standard_age=age)]
+                    )["workers"],
+                    workers,
+                )
