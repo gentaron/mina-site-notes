@@ -1,0 +1,25 @@
+name: Fleet CI
+on:
+  workflow_dispatch:
+  push:
+  schedule:
+    - cron: '17 */6 * * *'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: fleet-monitor
+  cancel-in-progress: false
+jobs:
+  monitor:
+    if: github.repository_owner == 'gentaron' && github.event.repository.private == false && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest -v
+      - run: python3 fleet.py
+        env:
+          GH_TOKEN: ${{ github.token }}

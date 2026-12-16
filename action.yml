@@ -1,0 +1,15 @@
+name: CI worker budget
+description: Read public queue pressure and return a bounded CPU worker count
+outputs:
+  workers:
+    description: Parallel workers on the caller's own Linux runner
+    value: ${{ steps.plan.outputs.workers }}
+runs:
+  using: composite
+  steps:
+    - id: plan
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        timeout 60 python3 -I "$GITHUB_ACTION_PATH/fleet.py" || echo 'workers=1' >> "$GITHUB_OUTPUT"
