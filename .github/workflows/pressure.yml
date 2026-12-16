@@ -23,3 +23,7 @@ jobs:
       - run: python3 fleet.py
         env:
           GH_TOKEN: ${{ github.token }}
+      - name: Share two diagnostic workers across pending and failed CI
+        run: python3 audit.py
+        env:
+          GH_TOKEN: ${{ github.token }}

@@ -70,7 +70,11 @@ def summarize(name, runs, now):
 def observe(name):
     try:
         rows = get(f"repos/{OWNER}/{name}/actions/runs?per_page=30")["workflow_runs"]
-        return summarize(name, rows, time.time())
+        r = summarize(name, rows, time.time())
+        waiting = [x["id"] for x in rows if x["status"] in PENDING]
+        failed = [x["id"] for x in rows if x["conclusion"] == "failure"]
+        r["targets"] = (waiting + failed)[:1]
+        return r
     except Exception as e:
         return dict(repo=name, error=type(e).__name__)
 
@@ -128,6 +132,8 @@ def allocate(requests, pools, now):
             p
             for p in available
             if r["kind"] == "ci"
+            and isinstance(p["repos"], list)
+            and isinstance(p["profiles"], list)
             and r["repo"] in p["repos"]
             and r["profile"] in p["profiles"]
             and p["slots"]

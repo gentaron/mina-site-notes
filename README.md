@@ -18,3 +18,7 @@ Run `python3 -m unittest -v` offline.
 
 ミナ・エウレカのサイトに関する記録用リポジトリです。現時点の収録物は本書です。
 
+
+## Live diagnostics
+
+The monitor distributes two concurrent read-only diagnostic workers across up to ten public projects per run. Waiting runs come first. Each project gets at most one inspection of job metadata, with a fallback to recent failures. No build is rerun. Reports are samples, not account-wide quota measurements. Other providers are planning-only and require trusted capacity snapshots.
